@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kugelfall</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d2429;--pn:#163840;--ln:#2d7580;--ink:#fdf3d0;--mu:#8fc3c9;--or:#ff9a3c;--rd:#ff4d4d;--sky:#5ad1ff;--gd:#ffe14d;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg) repeating-conic-gradient(#10303a 0 25%,transparent 0 50%) 0 0/32px 32px;color:var(--ink);font:22px/1.05 VT323,monospace;min-height:100vh;image-rendering:pixelated}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.14) 2px 3px);z-index:20}
+button{font:inherit;color:inherit;cursor:pointer}h1,h2,h3,b,.p8{font-family:'Press Start 2P',monospace;font-weight:400}
+.px{background:var(--pn);border:4px solid #000;box-shadow:inset -4px -4px 0 rgba(0,0,0,.35),inset 4px 4px 0 rgba(255,255,255,.1)}
+#app{max-width:1060px;margin:0 auto;padding:14px}
+header{display:flex;align-items:center;gap:14px;padding:2px 2px 14px}header h1{font-size:18px;color:var(--or);flex:1;text-shadow:3px 3px 0 #000}
+#sp{padding:8px 12px;color:var(--sky);font-size:24px}
+main{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:18px;align-items:start}
+.hud{display:grid;grid-template-columns:auto 1fr auto auto;gap:16px;align-items:center;padding:10px 14px}
+.hud small{display:block;color:var(--mu);font-size:18px}.hud b{font-size:14px}
+.gt{display:flex;justify-content:space-between;font:14px 'Press Start 2P',monospace}.gt span:last-child{color:var(--mu);font:20px VT323,monospace}
+.bar{height:12px;background:#000;margin-top:5px;padding:2px}.bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--or) 0 6px,#c25a10 6px 8px)}
+canvas{display:block;width:100%;aspect-ratio:240/288;image-rendering:pixelated;border:4px solid #000;border-top:0;border-bottom:0;touch-action:manipulation;background:#0b1f26}
+.ctl{display:flex;gap:8px;padding:10px}
+.btn{background:var(--or);color:#2a1200;border:4px solid #000;padding:12px 14px;font:10px/1.4 'Press Start 2P',monospace;box-shadow:inset -4px -4px 0 #c25a10,inset 4px 4px 0 #ffc98a,0 4px 0 #000;text-align:center}
+.btn:hover{filter:brightness(1.12)}.btn:active{transform:translateY(4px);box-shadow:inset -4px -4px 0 #c25a10,inset 4px 4px 0 #ffc98a}
+.btn.alt{background:var(--sky);color:#06222d;box-shadow:inset -4px -4px 0 #2a8fb4,inset 4px 4px 0 #b6ecff,0 4px 0 #000}
+.btn.no{background:#3a5258;color:#7f9ea4;box-shadow:inset -4px -4px 0 #2a3c40,inset 4px 4px 0 #4b6a70,0 4px 0 #000;cursor:not-allowed;filter:none}
+#go{flex:1;font-size:12px}
+.tg{background:#000;border:4px solid #000;color:var(--mu);padding:0 10px;font:9px 'Press Start 2P',monospace}.tg.on{color:var(--gd);box-shadow:inset 0 0 0 2px var(--gd)}
+aside{padding:14px 16px}aside h3,#box h3{font-size:11px;margin:0 0 8px;color:var(--or)}aside .g{margin-top:16px}
+.st{display:flex;justify-content:space-between;padding:4px 0;border-bottom:2px dashed #2d7580}.st span:last-child{color:var(--gd)}
+.inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:8px}.slot{position:relative;background:#000;border:2px solid var(--ln);text-align:center;font-size:26px;padding:6px 0 4px}.slot i{position:absolute;right:2px;bottom:-2px;font:9px 'Press Start 2P';color:var(--gd);font-style:normal}
+#ov{position:fixed;inset:0;background:rgba(5,16,19,.9);display:flex;align-items:center;justify-content:center;padding:14px;z-index:5;overflow-y:auto}#ov[hidden]{display:none}
+#box{width:min(720px,100%);max-height:94vh;overflow-y:auto;padding:22px;animation:pop .2s steps(4)}
+@keyframes pop{from{transform:scale(.9)}}
+.logo{font:clamp(30px,8vw,54px)/1.1 'Press Start 2P',monospace;color:var(--or);text-shadow:4px 4px 0 #b3361d,8px 8px 0 #000;text-align:center;margin:8px 0 18px}
+#box h2{font-size:16px;color:var(--or);line-height:1.4;margin:0 0 8px}
+p{margin:8px 0;color:var(--mu)}.tag{text-align:center;color:var(--ink);font-size:24px}
+.stack{display:grid;gap:12px;margin:18px auto;max-width:360px}
+.stack .btn:first-child{animation:bl 1s steps(2) infinite}@keyframes bl{50%{filter:brightness(1.25)}}
+.row2{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}
+.offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0}
+.off{background:#0d2429;border:4px solid var(--ln);padding:12px;display:flex;flex-direction:column;gap:8px}
+.off.t1{border-color:#5ad1ff}.off.t2{border-color:#ff4fd8;box-shadow:0 0 0 2px #000,0 0 12px rgba(255,79,216,.5)}.off.t3{border-color:#ffe14d;animation:glow 1s steps(2) infinite}@keyframes glow{0%{box-shadow:0 0 0 2px #000,0 0 18px rgba(255,225,77,.7)}50%{box-shadow:0 0 0 2px #000,0 0 4px rgba(255,225,77,.3)}}.t0c{color:#8fc3c9}.t1c{color:#5ad1ff}.t2c{color:#ff4fd8}.t3c{color:#ffe14d}
+.off .ic{font-size:36px}.off b{font-size:10px;line-height:1.5}.off .rt{color:var(--or);font-size:18px}.off.sold{opacity:.4}.off .btn{margin-top:auto}
+.tal{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.tc{background:#0d2429;border:4px solid var(--ln);padding:10px;display:flex;flex-direction:column;gap:6px}.tc b{font-size:9px;line-height:1.5}.tc .pp{color:var(--gd);letter-spacing:2px;font-size:20px}.tc .btn{margin-top:auto;padding:9px 8px;font-size:9px}
+.lnk{background:none;border:0;color:var(--mu);text-decoration:underline;margin-top:10px;padding:0;font-size:20px}
+#toasts{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:30;pointer-events:none}
+.toast{background:var(--gd);color:#2a1f00;border:4px solid #000;padding:8px 14px;font:10px 'Press Start 2P',monospace;box-shadow:0 4px 0 #000}
+:focus-visible{outline:3px solid var(--gd);outline-offset:2px}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+</style></head><body>
+<div id="app"><header><h1>KUGELFALL</h1><span class="px p8" id="sp"></span><button class="btn alt" id="mbtn">Menü</button></header>
+<main><section class="px"><div class="hud"><div><small>Runde</small><b id="hr">-</b></div><div><div class="gt"><span id="hs">0</span><span id="ht"></span></div><div class="bar"><i id="hb"></i></div></div><div><small>Schübe</small><b id="hd">-</b></div><div><small>Münzen</small><b id="hc">-</b></div></div>
+<canvas id="cv" width="240" height="288" aria-label="Spielfeld"></canvas>
+<div class="ctl"><button class="btn" id="go">LOSLASSEN</button><button class="tg" id="auto">AUTO AUS</button><button class="tg" id="spd">x1</button></div></section>
+<aside class="px" id="side"></aside></main></div>
+<div id="ov" hidden><div id="box" class="px"></div></div><div id="toasts"></div>
+<script>
+const $=s=>document.querySelector(s),KM='kf_meta',KR='kf_run',rnd=Math.random;
+const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const sv=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};
+function f(n){if(!isFinite(n))return'∞';if(n<1e3)return n>=100?''+Math.round(n):Number.isInteger(n)?''+n:n.toFixed(n<10?1:0);const e=Math.floor(Math.log10(n)/3),s=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc'][e];return s===undefined?n.toExponential(1):(n/10**(e*3)).toFixed(1)+s}
+const TN=['Gewöhnlich','Selten','Episch','Legendär'],TC=['#2d7580','#5ad1ff','#ff4fd8','#ffe14d'];
+const IT=[
+['balls','🔵','Mehr Kugeln','+1 Kugel pro Schub',0,3,99,(S,n)=>S.balls+=n],
+['drops','➕','Extraschub','+1 Schub pro Runde',0,5,8,(S,n)=>S.drops+=n],
+['core','🪨','Schwerer Kern','+1 auf jeden Kugelwert',0,3,99,(S,n)=>S.core+=n],
+['polish','💎','Schliff','Alle Wertungen ×1,2',0,4,99,(S,n)=>S.mult*=1.2**n],
+['edge','🚩','Randflammen','Äußere Fächer ×2, sie brennen',0,4,6,(S,n)=>S.edge*=2**n],
+['center','🎯','Reaktorkern','Mittleres Fach ×3',0,4,6,(S,n)=>S.center*=3**n],
+['ring','🔶','Zwischenfächer','Fächer 1 bis 2 Plätze neben der Mitte ×1,5',0,4,5,(S,n)=>S.mid*=1.5**n],
+['luck','🧲','Magnete','Kugeln driften 6 % stärker zum Rand',0,4,5,(S,n)=>S.luck+=.06*n],
+['first','🥇','Erstschlag','Der erste Schub jeder Runde zählt ×1,5',0,4,4,(S,n)=>S.first*=1.5**n],
+['last','🏁','Schlussakkord','Der letzte Schub jeder Runde zählt ×1,5',0,4,4,(S,n)=>S.last*=1.5**n],
+['combo','🔗','Serienbonus','Jede gelandete Kugel im Schub macht die folgenden 2 % wertvoller',0,5,5,(S,n)=>S.combo+=.02*n],
+['grow','📈','Zinseszins','Wertung +4 % mal Rundennummer',0,5,5,(S,n)=>S.grow+=.04*n],
+['save','🐷','Sparschwein','+10 % Zinsen auf Münzen am Rundenende (max. 3 je Stufe)',0,4,4,(S,n)=>S.save+=.1*n],
+['coin','🧧','Taschengeld','+2 Münzen am Rundenende',0,4,5,(S,n)=>S.inc+=2*n],
+['rows','📏','Neue Reihe','+1 Pinreihe, ein Fach mehr, höhere Randwerte',0,6,4,(S,n)=>S.rows+=n],
+['bolt','⚡','Kettenblitz','20 % pro Kugel: Ein Blitz trifft ein zufälliges Fach und zählt dessen Wert',1,9,5,(S,n)=>S.bolt+=.2*n],
+['bomb','💣','Bombenkugeln','8 % der Kugeln explodieren und zählen die Nachbarfächer 1,5× mit',1,9,6,(S,n)=>S.bomb+=.08*n],
+['fire','🔥','Feuerkugeln','Kugeln brennen: +5 % Wert je Pinreihe',1,10,4,(S,n)=>S.fire+=n],
+['gold','🪙','Midas-Touch','10 % der Kugeln werden golden: ×3 Wert, manchmal +1 Münze',1,9,6,(S,n)=>S.gold+=.1*n],
+['split','✨','Spaltung','12 % der Kugeln teilen sich unterwegs in zwei',1,9,5,(S,n)=>S.split+=.12*n],
+['dbl','👻','Echo','15 % Chance auf einen Geist, der doppelt zählt',1,8,6,(S,n)=>S.dbl+=.15*n],
+['crit','⭐','Glückstreffer','8 % Chance auf ×5 mit Funkenregen',1,8,8,(S,n)=>S.crit+=.08*n],
+['lucky','🍀','Kleeblatt','+4 % Chance für Blitz, Bombe, Gold, Echo und Glückstreffer',1,9,5,(S,n)=>{['bolt','bomb','gold','dbl','crit'].forEach(k=>S[k]+=.04*n)}],
+['twin','🪞','Spiegelfach','Jede Kugel zählt auch das gegenüberliegende Fach zu 50 %',1,9,4,(S,n)=>S.twin+=.5*n],
+['snip','🔭','Scharfschütze','15 % der Kugeln fliegen gezielt zum Rand',1,9,5,(S,n)=>S.snip+=.15*n],
+['safe','🛟','Rettungsring','Einmal pro Runde +1 Schub, wenn du schon 50 % des Ziels hast',1,9,3,(S,n)=>S.safe+=n],
+['mega','🧱','Riesenkugel','Die erste Kugel jedes Schubs ist riesig und zählt ×3 (+1 je Stufe)',1,10,4,(S,n)=>S.giant+=2+n],
+['rain','🌧️','Kugelregen','+3 Kugeln pro Schub, dafür alle Wertungen ×0,9',1,8,4,(S,n)=>{S.balls+=3*n;S.mult*=.9**n}],
+['gem','💠','Edelsteinfach','Jede Runde ist ein zufälliges Fach ein Edelstein: ×3 (+2 je Stufe)',1,10,4,(S,n)=>S.gem+=n],
+['lens','🔍','Lupe','Rundenziele −8 %',1,10,4,(S,n)=>S.tdisc*=.92**n],
+['thr','🎫','Rabattmarke','Shop-Preise −10 %',1,8,4,(S,n)=>S.thr+=.1*n],
+['storm','🌩️','Gewitterfront','Nach jedem Schub schlägt ein Blitz ein: Fachwert × halbe Kugelzahl',2,16,3,(S,n)=>S.storm+=n],
+['nova','🌟','Supernova','Glückstreffer zählen ×10 statt ×5, +10 % Chance',2,16,3,(S,n)=>{S.critm=10;S.crit+=.1*n}],
+['inferno','🌋','Inferno','Zählt wie 3 Feuerkugeln',2,16,3,(S,n)=>S.fire+=3*n],
+['hydra','🐉','Hydra','Spaltungen erzeugen eine Kugel mehr, +10 % Spaltungschance',2,14,3,(S,n)=>{S.hyd+=n;S.split+=.1*n}],
+['nuke','☢️','Atombombe','Bomben treffen 2 Fächer weiter, +10 % Chance',2,16,2,(S,n)=>{S.br+=2*n;S.bomb+=.1*n}],
+['phantom','👁️','Phantomschwarm','Echo zählt ×3 statt ×2, +20 % Chance',2,14,3,(S,n)=>{S.dblm=3;S.dbl+=.2*n}],
+['midas2','👑','Goldrausch','Goldene Kugeln zählen ×10, +15 % Chance',2,15,3,(S,n)=>{S.goldm=10;S.gold+=.15*n}],
+['swarm','🐝','Kugelschwarm','+10 Kugeln pro Schub, dafür alle Wertungen ×0,8',2,14,3,(S,n)=>{S.balls+=10*n;S.mult*=.8**n}],
+['titan','🗿','Titan','Die Riesenkugel zählt ×6 mehr',2,15,3,(S,n)=>S.giant+=6*n],
+['sam','🗃️','Sammlertrieb','Wertung +5 % je verschiedenem Upgrade',2,14,3,(S,n)=>S.sm+=n],
+['turbo','🚀','Raketenkern','Kernwert +0,5 je Pinreihe',2,14,3,(S,n)=>S.rk+=n],
+['phoenix','🦅','Phönixfeder','Scheiterst du, bekommst du einmal pro Lauf alle Schübe zurück',3,28,2,(S,n)=>S.phx+=n],
+['sing','⚫','Singularität','Mittelfach ×25, aber Randfächer ×0,4',3,24,1,(S,n)=>{S.center*=25;S.edge*=.4}],
+['chrono','⏳','Zeitriss','+4 Schübe pro Runde',3,26,2,(S,n)=>S.drops+=4*n],
+['god','🏆','Sammlerwahn','Wertung +6 % je gekauftem Upgrade',3,26,2,(S,n)=>S.god+=n],
+['galaxy','🌌','Galaxie','Kugelzahl ×3',3,28,1,(S,n)=>S.bmul*=3],
+['void','🕳️','Die Leere','Alle Wertungen ×2, Rundenziele −15 %',3,24,2,(S,n)=>{S.mult*=2**n;S.tdisc*=.85**n}],
+['joker','🃏','Joker','Jeder Shop bietet mindestens ein episches oder legendäres Upgrade',3,22,1,(S,n)=>S.joker=1],
+['crown','🔱','Königskrone','Verdoppelt die Chancen von Blitz, Bombe, Gold, Spaltung, Echo und Glückstreffer',3,28,1,(S,n)=>S.crown=1]].map(([id,i,n,d,t,c,max,f])=>({id,i,n,d,t,c,max,f}));
+const MU=[{id:'balls',i:'🎒',n:'Volle Taschen',d:'+1 Kugel pro Schub',max:10,c:l=>4+l*3},{id:'coins',i:'💰',n:'Startkapital',d:'+1 Münze zu Beginn',max:10,c:l=>3+l*2},{id:'mult',i:'🌟',n:'Dauerglanz',d:'+10 % auf alle Wertungen',max:20,c:l=>Math.ceil(5*1.4**l)},{id:'drops',i:'⏰',n:'Zusatzschub',d:'+1 Schub pro Runde',max:3,c:l=>[20,60,160][l]},{id:'free',i:'🎲',n:'Freie Neumischung',d:'+1 gratis Neumischung pro Shop',max:5,c:l=>8+l*8}];
+let M=Object.assign({sp:0,best:0,bestE:0,runs:0,u:{}},ld(KM)),run=ld(KR),st=run?run.st:'menu',arm=0,balls=[],tx=[],P=[],bolts=[],sf={},pf={},clk=0,lt=0,spd=1,auto=0,tIdle=0,disp=0,shk=0,fl=0;
+if(st==='drop'||st==='res')st='idle';if(run)run=Object.assign({dc:0,lc:0,gc:0,sv:0,px:0,gem:7},run);
+const saveM=()=>sv(KM,M),saveRun=()=>{if(run){run.st=st;sv(KR,run)}};
+const B=()=>({balls:1,drops:5,rows:0,core:0,mult:1,edge:1,center:1,mid:1,luck:0,dbl:0,dblm:2,crit:0,critm:5,save:0,bolt:0,bomb:0,br:1,fire:0,gold:0,goldm:3,split:0,hyd:1,twin:0,snip:0,safe:0,giant:0,gem:0,tdisc:1,thr:0,storm:0,first:1,last:1,inc:0,combo:0,grow:0,rk:0,bmul:1,sm:0,phx:0,joker:0,crown:0,god:0});
+function stats(){const S=B(),it=run?run.it:{},u=k=>M.u[k]||0;let dist=0,tot=0;IT.forEach(x=>{const n=it[x.id]||0;if(n){dist++;tot+=n;x.f(S,n)}});
+S.balls+=u('balls');S.drops+=u('drops');S.mult*=1+.1*u('mult');S.rows+=8;S.core+=S.rk*S.rows*.5;if(S.crown)['bolt','bomb','gold','split','dbl','crit'].forEach(k=>S[k]*=2);
+const cap={bolt:.95,bomb:.6,gold:.7,split:.7,dbl:.9,crit:.9,luck:.3,snip:.8};for(const k in cap)S[k]=Math.min(cap[k],S[k]);
+S.balls=Math.min(150,Math.round(S.balls*S.bmul));S.mult*=(1+S.grow*(run?run.r:0))*(1+.05*S.sm*dist)*(1+.06*S.god*tot);S.tdisc=Math.max(.3,S.tdisc);S.ed=S.edge>1;S.ce=S.center>1;S.mg=Math.round(S.luck/.06);return S}
+function slotV(s,S){const R=S.rows,d=Math.abs(s-R/2),ed=s===0||s===R;let v=.5+d*d*.5;if(ed)v*=S.edge;if(d<1)v*=S.center;else if(d<3&&!ed)v*=S.mid;if(S.gem&&run&&s===run.gem%(R+1))v*=1+2*S.gem;return v}
+const val=(s,S)=>(slotV(s,S)+S.core)*S.mult*(1+.05*S.rows*S.fire);
+const target=r=>Math.max(1,Math.round(5*1.42**(r-1)*(1+Math.max(0,r-12)*.1)*stats().tdisc));
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;$('#toasts').append(e);setTimeout(()=>e.remove(),2600)}
+const ov=h=>{$('#box').innerHTML=h;$('#ov').hidden=false},cl=()=>{$('#ov').hidden=true};
+function newRun(e){run={e,r:1,score:0,drops:0,coins:3+(M.u.coins||0),it:{},rr:0,free:0,offers:[],won:0,cleared:0,dc:0,lc:0,gc:0,sv:0,px:0,gem:rnd()*999|0};run.drops=stats().drops;disp=0;balls=[];cl();setIdle()}
+function setIdle(){st='idle';tIdle=clk;saveRun();side()}
+function walk(S,k,j,p,lk){lk=lk==null?S.luck:lk;for(;j<S.rows;j++){const d=k-j/2;p[j]=d;if(rnd()<(d>0?.5+lk:d<0?.5-lk:.5))k++}p[S.rows]=k-S.rows/2;return k}
+const mk=(S,p,k,t0,sp,sn,gi,sm)=>({p,s:k,t0,sp,sn,gi,sm,crit:rnd()<S.crit,dbl:rnd()<S.dbl,gold:rnd()<S.gold,bomb:rnd()<S.bomb});
+function drop(){if(st!=='idle'||!run)return;const S=stats();st='drop';run.drops--;run.dc++;run.lc=0;const n=S.balls,gap=Math.min(.07,1.4/n),sm=(run.dc===1?S.first:1)*(run.drops===0?S.last:1);
+for(let i=0;i<n;i++){const sn=rnd()<S.snip,p=[],k=walk(S,0,0,p,sn?1:null),t0=clk+i*gap,gi=i===0&&S.giant>0?S.giant:0;let sp=null;
+if(rnd()<S.split){sp=1+(rnd()*(S.rows-2)|0);for(let q=0;q<S.hyd;q++){const p2=p.slice(0,sp),k2=walk(S,p[sp]+sp/2,sp,p2);balls.push(mk(S,p2,k2,t0,sp,0,0,sm))}}balls.push(mk(S,p,k,t0,sp,sn,gi,sm))}}
+function resolve(){st='res';const S=stats(),T=target(run.r),dx=(LW-16)/(S.rows+1),hy=22+S.rows*(LH-66)/(S.rows+1);
+for(let q=0;q<S.storm;q++){const s2=rnd()*(S.rows+1)|0,v=val(s2,S)*S.balls*.5,x=LW/2+(s2-S.rows/2)*dx;run.score+=v;mkBolt(x,hy);sf[s2]=clk;burst(x,hy,14,'#fdf3d0',3);txt(x,hy-16,'STURM +'+f(v),'#5ad1ff');fl=.35;shk=5}
+if(run.score>=T)return clear();
+if(run.drops<=0){if(S.safe>run.sv&&run.score>=.5*T){run.sv++;run.drops++;toast('RETTUNGSRING: +1 Schub');return setIdle()}
+if(S.phx>run.px){run.px++;run.drops=S.drops;burst(LW/2,LH-40,60,'#ff9a3c',4);burst(LW/2,LH-40,30,'#ffe14d',3);shk=8;fl=.5;toast('PHÖNIX! Alle Schübe zurück');return setIdle()}
+return endRun()}setIdle()}
+function clear(){const S=stats(),r=run.r;run.cleared=r;const gain=3+r+run.drops+S.inc+Math.min(Math.floor(run.coins*S.save),Math.round(S.save*30));run.coins+=gain;toast(`ZIEL! +${gain} Münzen`);for(let i=0;i<50;i++)P.push({x:rnd()*240,y:-4,vx:(rnd()-.5)*1.5,vy:rnd()*1.5,l:1,d:.008,g:.05,c:['#ff4d4d','#ffe14d','#5ad1ff','#fdf3d0'][i%4],s:3});
+if(!run.e&&r===12&&!run.won){run.won=1;st='win';saveRun();ov(`<h2>GESCHAFFT!<br>Alle 12 Runden!</h2><p>Der Lauf zählt als Sieg (+10 Bonus-Funken). Im Endlos-Modus steigen die Ziele immer weiter.</p><div class="row2"><button class="btn" data-a="endless">Endlos weiter</button><button class="btn alt" data-a="finish">Lauf beenden</button></div>`);return}setTimeout(shop,900)}
+function pick(){const S=stats(),r=run.r,w=[Math.max(12,56-3*r),26+r,12+1.5*r,3+.6*r],o=[],ok=x=>(run.it[x.id]||0)<x.max&&!o.some(q=>q.id===x.id);
+const roll=m=>{let t=0,x=rnd()*w.reduce((a,b)=>a+b,0);while(t<3&&x>=w[t]){x-=w[t];t++}t=Math.max(t,m);let pl=IT.filter(y=>y.t===t&&ok(y));if(!pl.length)pl=IT.filter(ok);return pl.length?pl[rnd()*pl.length|0]:null};
+for(let i=0;i<3;i++){const x=roll(i===0&&S.joker?2:0);if(x)o.push({id:x.id,b:0})}return o}
+const price=id=>{const x=IT.find(y=>y.id===id),S=stats();return Math.max(1,Math.ceil(x.c*(1+.45*(run.it[id]||0))*(1+.06*run.r)*(1-Math.min(.4,S.thr))))};
+function shop(){st='shop';run.rr=0;run.free=M.u.free||0;run.offers=pick();saveRun();side();showShop()}
+function showShop(){const rc=run.free>0?0:2+run.rr;ov(`<h2>Runde ${run.cleared} geschafft</h2><p>Münzen: <b style="color:var(--gd)">${run.coins}</b>. Wähle Verbesserungen für diesen Lauf.</p><div class="offers">${run.offers.map((o,i)=>{const x=IT.find(y=>y.id===o.id),p=price(o.id);return`<div class="off t${x.t} ${o.b?'sold':''}"><div class="ic">${x.i}</div><b>${x.n}</b><span class="rt t${x.t}c">${TN[x.t]}</span><span>${x.d}</span><span class="mu">Besitzt: ${run.it[o.id]||0}</span>${o.b?'<span>Gekauft</span>':`<button class="btn ${run.coins>=p?'':'no'}" data-a="buy" data-k="${i}">${p} Münzen</button>`}</div>`}).join('')}</div><div class="row2"><button class="btn alt ${run.coins>=rc?'':'no'}" data-a="rr">Neu mischen (${rc?rc:'gratis, '+run.free+' übrig'})</button><button class="btn" data-a="next">Runde ${run.r+1} ▶ Ziel ${f(target(run.r+1))}</button></div>`)}
+function endRun(){const c=run.cleared,e=run.e,sp=c+(run.won?10:0)+Math.max(0,c-12),k=e?'bestE':'best';M.sp+=sp;M.runs++;M[k]=Math.max(M[k]||0,c);saveM();run=null;sv(KR,null);st='menu';balls=[];side();hud();ov(`<h2>GAME OVER</h2><p>Du hast ${c} ${c===1?'Runde':'Runden'} geschafft${e?' (Endlos)':''}.</p><p>Belohnung: <b style="color:var(--sky)">◆ ${sp} Funken</b> für dauerhafte Talente.</p><div class="row2"><button class="btn" data-a="menu">Weiter</button></div>`)}
+function menu(){ov(`<div class="logo">KUGEL<br>FALL</div><p class="tag">Kugeln fallen lassen. Ziel knacken. Stärker werden.</p><div class="stack">${run?`<button class="btn" data-a="resume">▶ Weiter (Runde ${run.r})</button>`:''}<button class="btn ${run?'alt':''}" data-a="new">${run?'':'▶ '}Start: 12 Runden</button><button class="btn alt" data-a="newE">Endlos ∞</button></div><p>Du startest mit nur einer Kugel. Jede Kugel landet in einem Fach und bringt Punkte. Über 50 Upgrades von gewöhnlich bis legendär machen dich stark. Schaffe das Rundenziel, bevor die Schübe ausgehen. Zwischen den Runden kaufst du Upgrades, die nur für diesen Lauf gelten. Nach einem Game Over gibt es Funken für dauerhafte Talente.</p><h3 style="margin-top:20px">Talente (◆ ${M.sp} Funken)</h3><div class="tal">${MU.map(m=>{const l=M.u[m.id]||0,mx=l>=m.max,c=mx?0:m.c(l);return`<div class="tc"><div style="font-size:28px">${m.i}</div><b>${m.n}</b><span>${m.d}</span><span class="pp">${m.max<=6?'■'.repeat(l)+'□'.repeat(m.max-l):l+' / '+m.max}</span>${mx?'<span>Maximal</span>':`<button class="btn ${M.sp>=c?'':'no'}" data-a="mu" data-k="${m.id}">◆ ${c}</button>`}</div>`}).join('')}</div><p>Rekord: Runde ${M.best} · Endlos: Runde ${M.bestE} · Läufe: ${M.runs}</p><button class="lnk" data-a="wipe">${arm?'Wirklich alles löschen?':'Spielstand löschen'}</button>`)}
+$('#box').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.classList.contains('no'))return;const a=b.dataset.a,k=b.dataset.k;
+if(a==='new'||a==='newE')newRun(a==='newE');
+else if(a==='resume'){if(st==='win'){run.e=1;shop()}else st==='shop'?showShop():cl()}
+else if(a==='mu'){const m=MU.find(x=>x.id===k),l=M.u[k]||0;if(M.sp>=m.c(l)){M.sp-=m.c(l);M.u[k]=l+1;saveM();menu();hud()}}
+else if(a==='buy'){const o=run.offers[+k],p=price(o.id);if(run.coins>=p&&!o.b){run.coins-=p;run.it[o.id]=(run.it[o.id]||0)+1;o.b=1;const x=IT.find(y=>y.id===o.id);if(x.t>=2){fl=.6;shk=6;toast((x.t>2?'LEGENDÄR: ':'EPISCH: ')+x.n)}saveRun();side();showShop()}}
+else if(a==='rr'){const rc=run.free>0?0:2+run.rr;if(run.coins>=rc){run.coins-=rc;run.free>0?run.free--:run.rr++;run.offers=pick();saveRun();showShop()}}
+else if(a==='next'){run.r++;run.score=0;run.dc=0;run.gc=0;run.sv=0;run.gem=rnd()*999|0;disp=0;run.drops=stats().drops;cl();setIdle()}
+else if(a==='endless'){run.e=1;shop()}else if(a==='finish')endRun();else if(a==='menu')menu();
+else if(a==='wipe'){if(arm){M={sp:0,best:0,bestE:0,runs:0,u:{}};run=null;sv(KM,null);sv(KR,null);st='menu';arm=0;side();hud();menu()}else{arm=1;menu();setTimeout(()=>{arm=0},4000)}}};
+function side(){const S=stats(),it=run?run.it:{},r=(l,v)=>`<div class="st"><span>${l}</span><span>${v}</span></div>`;
+$('#side').innerHTML=`<h3>WERKSTATT</h3>${r('Kugeln pro Schub',S.balls)}${r('Schübe pro Runde',S.drops)}${r('Pinreihen',S.rows)}${r('Wertungsfaktor','×'+f(S.mult*(1+.05*S.rows*S.fire)))}${r('Aufschlag je Kugel','+'+S.core)}${r('Randfächer','×'+S.edge)}${r('Mittelfach','×'+S.center)}<div class="g"><h3>INVENTAR</h3><div class="inv">${IT.filter(x=>it[x.id]).map(x=>`<div class="slot" style="border-color:${TC[x.t]}" title="${x.n}: ${x.d}">${x.i}<i>${it[x.id]}</i></div>`).join('')||'<p>Leer. Nach der ersten Runde öffnet sich der Shop.</p>'}</div></div>`}
+function hud(){$('#sp').textContent='◆ '+M.sp;if(!run){['hr','hd','hc'].forEach(i=>$('#'+i).textContent='-');$('#hs').textContent='0';$('#ht').textContent='';$('#hb').style.width='0';return}
+const T=target(run.r);disp+=(run.score-disp)*.2;if(Math.abs(run.score-disp)<.05)disp=run.score;$('#hr').textContent=run.r+(run.e?'∞':'');$('#hd').textContent=run.drops;$('#hc').textContent=run.coins;$('#hs').textContent=f(Math.floor(disp));$('#ht').textContent='Ziel '+f(T);$('#hb').style.width=Math.min(100,disp/T*100)+'%'}
+const cv=$('#cv'),cx=cv.getContext('2d'),LW=240,LH=288;cx.imageSmoothingEnabled=false;
+const R_=(x,y,w,h,c,a)=>{cx.globalAlpha=a==null?1:a;cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h);cx.globalAlpha=1};
+const ball=(x,y,r,c,a)=>{R_(x-r,y-r+1,2*r+1,2*r-1,c,a);R_(x-r+1,y-r,2*r-1,2*r+1,c,a)};
+const burst=(x,y,n,c,s)=>{for(let i=0;i<n&&P.length<500;i++){const a=rnd()*6.28,v=(.4+rnd())*s;P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-s*.3,l:1,d:.03+rnd()*.03,g:.08,c,s:2})}};
+const txt=(x,y,s,c)=>{if(tx.length<40)tx.push({x,y,s,a:1,c})};
+function mkBolt(x,y){const p=[[x+(rnd()-.5)*40,0]];for(let i=1;i<7;i++)p.push([x+(rnd()-.5)*20*(1-i/7)*2,y*i/7]);p.push([x,y]);bolts.push({p,l:1})}
+function draw(ts){requestAnimationFrame(draw);const dt=Math.min(.05,(ts-lt)/1e3||0);lt=ts;clk+=dt*spd;const S=stats(),R=S.rows,top=22,dx=(LW-16)/(R+1),dy=(LH-top-44)/(R+1),X=c=>LW/2+c*dx,Y=j=>top+j*dy,dur=R*.09+.25,pr=R>10?2:3,hy=Y(R);
+cx.save();if(shk>.3){cx.translate(Math.round((rnd()-.5)*shk*2),Math.round((rnd()-.5)*shk*2));shk*=.88}else shk=0;
+R_(-10,-10,LW+20,LH+20,'#0b1f26');for(let i=0;i<40;i++)R_(i*53%LW,i*37%(LH-60),2,2,'#2d7580',.35+.35*Math.sin(clk*2+i));
+for(let j=0;j<R;j++)for(let k=0;k<=j;k++){const a=Math.max(0,1-(clk-(pf[j*100+k]||-9))/.3),x=X(k-j/2),y=Y(j);R_(x-1,y-1,3,3,a>0?'#ffb45a':'#5ad1ff');if(a>0)R_(x-2,y-2,5,5,'#ff9a3c',a*.6)}
+if(S.mg){const a=.5+.5*Math.sin(clk*6);[6,LW-12].forEach(x=>{R_(x,hy-18,6,12,'#ff4d4d');R_(x,hy-18,6,4,'#fdf3d0');R_(x-1,hy-6,8,3,'#5ad1ff');R_(x-3,hy-22,12,22,'#5ad1ff',.12+.1*a*S.mg)})}
+const gs=S.gem&&run?run.gem%(R+1):-1;cx.textAlign='center';cx.font='14px VT323,monospace';
+for(let s=0;s<=R;s++){const d=Math.abs(s-R/2)/(R/2),a=Math.max(0,1-(clk-(sf[s]||-9))/.35),x=X(s-R/2),w=Math.floor(dx)-2,ed=(s===0||s===R),ce=Math.abs(s-R/2)<1;
+R_(x-w/2,hy,w,26,`hsl(${210-d*200},55%,${30+a*30}%)`);R_(x-w/2,hy,w,3,'#000',.35);
+if(S.ed&&ed)for(let k=0;k<3;k++)R_(x-w/2+k*Math.floor(w/3),hy-2-(((clk*9+k*2)|0)%4)*2,Math.floor(w/3)-1,3,k%2?'#ffe14d':'#ff9a3c');
+if(S.ce&&ce&&(((clk*8)|0)%2))R_(x-w/2-2,hy-2,w+4,30,S.center>=25?'#ff4fd8':'#5ad1ff',.4);if(s===gs){const q=((clk*6)|0)%2;R_(x-2,hy-8-q*2,5,5,'#ff4fd8');R_(x-1,hy-7-q*2,3,3,'#fff');R_(x-w/2,hy,w,26,'#ff4fd8',.25)}
+cx.fillStyle='#fff';cx.fillText(f(val(s,S)),x,hy+19)}
+const bp=(b,u)=>{const pos=Math.max(0,u)*(R+1),n=Math.min(R,Math.floor(pos)),fr=pos-n,A=n?{x:b.p[n-1],y:n-1}:{x:0,y:-1},B={x:b.p[n],y:n},sm=fr*fr*(3-2*fr);return[X(A.x+(B.x-A.x)*sm),Y(A.y+(B.y-A.y)*fr*fr)-Math.sin(Math.PI*fr)*dy*.22,n,fr]};
+for(let i=balls.length;i--;){const b=balls[i],u=(clk-b.t0)/dur;if(u<0)continue;
+if(u>=1){const lx=X(b.p[R]),ly=hy;let v=val(b.s,S)*(b.crit?S.critm:1)*(b.dbl?S.dblm:1)*(b.gold?S.goldm:1)*(b.gi||1)*(b.sm||1)*(1+S.combo*run.lc);run.lc++;
+if(S.twin){const t2=R-b.s;v+=val(t2,S)*S.twin;sf[t2]=clk;burst(X(t2-R/2),ly,5,'#5ad1ff',1.5)}
+run.score+=v;sf[b.s]=clk;txt(lx,ly-2,'+'+f(v),b.crit?'#ff4d4d':b.gold?'#ffe14d':b.gi?'#ff4fd8':'#fdf3d0');
+if(b.gi){burst(lx,ly,20,'#ff4fd8',3);shk=Math.max(shk,5);txt(lx,ly-16,'RIESIG!','#ff4fd8')}
+if(b.crit){burst(lx,ly,16,'#ff4d4d',2.5);burst(lx,ly,8,'#ffe14d',3);shk=Math.max(shk,3);txt(lx,ly-16,'KRIT!','#ff4d4d')}
+if(b.gold){if(run.gc<(S.goldm>3?5:3)){run.gc++;run.coins++;txt(lx,ly-26,'+1$','#ffe14d')}burst(lx,ly,10,'#ffe14d',2)}
+if(b.bomb){let e=0;for(let q=1;q<=S.br;q++)[b.s-q,b.s+q].forEach(z=>{if(z>=0&&z<=R){e+=1.5*val(z,S);sf[z]=clk}});run.score+=e;burst(lx,ly,30+S.br*8,'#ff9a3c',3.5+S.br*.4);burst(lx,ly,14,'#fdf3d0',2);shk=7;fl=.45;txt(lx,ly-16,'BOOM +'+f(e),'#ff9a3c')}
+if(S.bolt&&rnd()<S.bolt){const s2=rnd()*(R+1)|0,v2=val(s2,S);run.score+=v2;mkBolt(X(s2-R/2),hy);sf[s2]=clk;burst(X(s2-R/2),hy,12,'#fdf3d0',2.5);txt(X(s2-R/2),hy-16,'ZAP +'+f(v2),'#5ad1ff');fl=Math.max(fl,.25);shk=Math.max(shk,2)}
+balls.splice(i,1);continue}
+const[bx,by,n,fr]=bp(b,u);if(n&&fr<.2)pf[(n-1)*100+Math.round(b.p[n-1]+(n-1)/2)]=clk;
+if(b.sp!=null&&!b.sd&&n>=b.sp){b.sd=1;burst(bx,by,10,'#5ad1ff',2)}
+const col=b.gi?'#ff4fd8':b.crit?'#ff4d4d':b.gold?'#ffe14d':b.bomb?'#2b2b2b':b.sn?'#ff7aa8':S.fire?'#ff9a3c':'#fdf3d0';if(b.sn&&P.length<400)P.push({x:bx,y:by,vx:0,vy:0,l:1,d:.1,g:0,c:'#ff4d4d',s:1});
+if(b.dbl){const g=bp(b,u-.09);ball(g[0],g[1],pr,'#5ad1ff',.45)}
+if(S.fire&&P.length<400&&rnd()<.6)P.push({x:bx,y:by,vx:(rnd()-.5)*.4,vy:-.3,l:1,d:.07,g:0,c:rnd()<.5?'#ffe14d':'#ff4d4d',s:2});
+if(b.gold&&rnd()<.3)P.push({x:bx+(rnd()-.5)*6,y:by+(rnd()-.5)*6,vx:0,vy:0,l:1,d:.1,g:0,c:'#fff',s:1});
+ball(bx,by,b.gi?pr+3:b.crit?pr+1:pr,col);R_(bx-pr+1,by-pr+1,2,2,'#fff',.7);if(b.bomb)R_(bx,by-pr-2,2,2,((clk*20)|0)%2?'#ffe14d':'#ff4d4d')}
+for(let i=bolts.length;i--;){const b=bolts[i];b.l-=.07;if(b.l<=0){bolts.splice(i,1);continue}cx.globalAlpha=b.l;cx.strokeStyle='#fff';cx.lineWidth=3;cx.beginPath();b.p.forEach((q,k)=>k?cx.lineTo(Math.round(q[0]),Math.round(q[1])):cx.moveTo(q[0],q[1]));cx.stroke();cx.strokeStyle='#5ad1ff';cx.lineWidth=1;cx.stroke();cx.globalAlpha=1}
+for(let i=P.length;i--;){const o=P[i];o.x+=o.vx;o.y+=o.vy;o.vy+=o.g;o.l-=o.d;if(o.l<=0){P.splice(i,1);continue}R_(o.x,o.y,o.s,o.s,o.c,o.l)}
+cx.font='16px VT323,monospace';for(let i=tx.length;i--;){const o=tx[i];o.y-=.5;o.a-=.016;if(o.a<=0){tx.splice(i,1);continue}cx.globalAlpha=o.a;cx.fillStyle='#000';cx.fillText(o.s,Math.round(o.x)+1,Math.round(o.y)+1);cx.fillStyle=o.c;cx.fillText(o.s,Math.round(o.x),Math.round(o.y))}cx.globalAlpha=1;
+if(fl>.01){R_(0,0,LW,LH,'#fff',fl);fl*=.85}cx.restore();
+if(st==='drop'&&!balls.length)resolve();
+if(auto&&st==='idle'&&$('#ov').hidden&&clk-tIdle>.35)drop();
+hud();$('#go').classList.toggle('no',st!=='idle')}
+$('#go').onclick=drop;
+$('#auto').onclick=e=>{auto^=1;e.target.textContent=auto?'AUTO AN':'AUTO AUS';e.target.classList.toggle('on',auto)};
+$('#spd').onclick=e=>{spd=spd===1?2:spd===2?4:1;e.target.textContent='x'+spd;e.target.classList.toggle('on',spd>1)};
+$('#mbtn').onclick=menu;
+addEventListener('keydown',e=>{if(e.code==='Space'&&$('#ov').hidden&&!/BUTTON/.test(e.target.tagName)){e.preventDefault();drop()}});
+side();hud();menu();requestAnimationFrame(draw);
+</script></body></html>
