@@ -63,11 +63,11 @@ p{margin:8px 0;color:var(--mu)}.tag{text-align:center;color:var(--ink);font-size
 .toast{background:var(--gd);color:#2a1f00;border:4px solid #000;padding:8px 14px;font:10px 'Press Start 2P',monospace;box-shadow:0 4px 0 #000;margin-bottom:6px}
 :focus-visible{outline:3px solid var(--gd);outline-offset:2px}
 @media(max-width:860px){main{grid-template-columns:1fr}}
-</style></head><body>
+#tot{display:flex;gap:8px;padding:0 10px 12px;flex-wrap:wrap;min-height:46px;align-items:center}.tt{background:#000;border:3px solid var(--ln);display:flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;font:8px 'Press Start 2P',monospace;color:var(--ink)}.tt.on{border-color:var(--gd);box-shadow:0 0 10px var(--gd)}.tt.used{opacity:.35}.ixc small{text-transform:capitalize}.ico{filter:drop-shadow(0 2px 0 rgba(0,0,0,.5))}.off.t6{border-color:#fff;animation:rb 2s linear infinite}@keyframes rb{0%,100%{box-shadow:0 0 0 2px #000,0 0 18px #ff4fd8}33%{box-shadow:0 0 0 2px #000,0 0 18px #5ad1ff}66%{box-shadow:0 0 0 2px #000,0 0 18px #ffe14d}}.t6c{color:#fff;animation:rbt 2s linear infinite}@keyframes rbt{0%,100%{color:#ff9ef5}33%{color:#9eeaff}66%{color:#fff3a0}}</style></head><body>
 <div id="app"><header><h1>NEON KASKADE</h1><span class="px p8" id="sp"></span><button class="btn alt" id="mbtn">Menü</button></header>
 <main><section class="px"><div class="hud"><div><small>Runde</small><b id="hr">-</b></div><div><div class="gt"><span id="hs">0</span><span id="ht"></span></div><div class="bar"><i id="hb"></i></div></div><div><small>Schübe</small><b id="hd">-</b></div><div><small>Münzen</small><b id="hc">-</b></div></div>
 <canvas id="cv" width="360" height="400" aria-label="Spielfeld"></canvas>
-<div class="ctl"><button class="btn" id="go">LOSLASSEN</button><button class="tg" id="auto">AUTO AUS</button><button class="tg" id="spd">x1</button></div></section>
+<div class="ctl"><button class="btn" id="go">LOSLASSEN</button><button class="tg" id="auto">AUTO AUS</button><button class="tg" id="spd">x1</button></div><div id="tot"></div></section>
 <aside class="px" id="side"></aside></main></div>
 <div id="ov" hidden><div id="box" class="px"></div></div><div id="toasts"></div>
 <script>
@@ -75,12 +75,13 @@ const $=s=>document.querySelector(s),KM='nk_meta',KR='nk_run',rnd=Math.random;
 const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const sv=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};
 function f(n){if(!isFinite(n))return'∞';if(n<1e3)return n>=100?''+Math.round(n):Number.isInteger(n)?''+n:n.toFixed(n<10?1:0);const e=Math.floor(Math.log10(n)/3),s=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc'][e];return s===undefined?n.toExponential(1):(n/10**(e*3)).toFixed(1)+s}
-const TN=['Gewöhnlich','Selten','Episch','Legendär','Mythisch','Geheim'],TC=['#2d7580','#5ad1ff','#ff4fd8','#ffe14d','#ff5252','#b46cff'];
+const TN=['Gewöhnlich','Selten','Episch','Legendär','Mythisch','Geheim','Göttlich'],TC=['#2d7580','#5ad1ff','#ff4fd8','#ffe14d','#ff5252','#b46cff','#ffffff'];
 /* ---------- Sound ---------- */
 let AC,lastL=0;
-function tone(fr,d,ty,v,sl,dl){if(!M.o.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=ty||'square';o.frequency.setValueAtTime(fr,t);if(sl)o.frequency.exponentialRampToValueAtTime(Math.max(30,fr+sl),t+d);g.gain.setValueAtTime((v||.08)*M.o.vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+let MG,vc=0;
+function tone(fr,d,ty,v,sl,dl){if(!M.o.snd||vc>=8)return;try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const c=AC.createDynamicsCompressor();c.threshold.value=-24;c.ratio.value=12;MG=AC.createGain();MG.gain.value=.7;MG.connect(c);c.connect(AC.destination)}if(AC.state==='suspended')AC.resume();const t=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=ty||'square';o.frequency.setValueAtTime(fr,t);if(sl)o.frequency.exponentialRampToValueAtTime(Math.max(30,fr+sl),t+d);g.gain.setValueAtTime((v||.08)*M.o.vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(MG);vc++;o.onended=()=>{vc--;g.disconnect()};o.start(t);o.stop(t+d+.02)}catch(e){}}
 const seq=(a,d,ty,v,gap)=>a.forEach((x,i)=>tone(x,d,ty,v,0,i*gap));
-function sfx(t,a){const n=performance.now();switch(t){
+const TH={land:60,crit:140,gold:110,bolt:100,bomb:180,drop:80},LT={};function sfx(t,a){const n=performance.now();if(TH[t]){if(n-(LT[t]||0)<TH[t])return;LT[t]=n}switch(t){
 case'land':if(n-lastL<35)return;lastL=n;tone(240+Math.abs(a||0)*45,.09,'square',.06);break;
 case'drop':tone(520,.18,'triangle',.1,-330);break;
 case'crit':seq([660,880,1320],.12,'square',.08,.06);break;
@@ -95,19 +96,46 @@ case'shop':seq([330,440,554,660],.1,'square',.07,.09);break;
 case'click':tone(700,.05,'square',.06);break;
 case'no':tone(150,.12,'square',.07);break}}
 /* ---------- Pixel-Icons ---------- */
+const GR={rand:['luck','snip','pp','edge','rp','rf'],mitte:['center','mf','kh','ring','sing','qf'],blitz:['bolt','db','dh','storm','se'],bombe:['bomb','sbm','nuke','kr'],glueck:['crit','jp','nova','lucky','gb','sw'],gold:['gold','gz','midas2','ga'],feuer:['fire','ks','inferno','wb'],echo:['dbl','sc','phantom','sr','twin','rs'],bank:['save','sb','zm','coin','wg','gh','sk','thr','hd'],klon:['split','zt','hydra','sd'],menge:['balls','gl','rain','swarm','kf','galaxy','un','wt','dv'],zeit:['drops','chrono','ea','zs','ch','last','es','first','fs','safe','phoenix'],gewicht:['core','st','vk','titan','gk','mega'],glanz:['polish','rc','void','kw','ub','combo','ou','grow','sam','god','gt']};
+const gc=(it,g)=>Math.min(8,GR[g].reduce((a,k)=>a+(it[k]||0),0));
+const TG={tf:'menge',ts:'blitz',tg:'feuer',tk:'krone',tm:'rand',tz:'zeit',to:'gold',tw:'echo',so:'sonne',pa:'krone',zh:'zeit',sn:'menge',sw2:'glueck',gq:'gewicht'};
+const gk=id=>TG[id]||Object.keys(GR).find(g=>GR[g].includes(id))||'schild';
+const GH={rand:200,mitte:350,blitz:55,bombe:20,glueck:45,gold:42,feuer:15,echo:190,bank:120,klon:145,menge:210,zeit:260,gewicht:215,glanz:185,krone:40,sonne:48,schild:270};
+const GL={
+rand:'<path d="M5 3h5v9a2 2 0 0 0 4 0V3h5v9a7 7 0 0 1-14 0z"/><path d="M5 6.5h5M14 6.5h5" stroke="#e8462f" stroke-width="2.6"/>',
+mitte:'<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.5" fill="#e8462f"/><circle cx="12" cy="12" r="2" fill="#fff8dc"/>',
+blitz:'<path d="M13.5 1.5 4.5 13.5h6l-1.5 9 10-13h-6.2z" fill="#ffe14d"/>',
+bombe:'<circle cx="11" cy="14" r="7.5" fill="#3a3a48"/><path d="M15.5 7.5 19 4" stroke="#fff8dc" stroke-width="2"/><circle cx="20" cy="3.5" r="2" fill="#ff9a3c" stroke="none"/><circle cx="8.5" cy="11.5" r="1.8" fill="#fff" stroke="none"/>',
+glueck:'<path d="M12 1.5l3 6.6 7.2.8-5.4 4.8 1.6 7.1L12 17.2l-6.4 3.6 1.6-7.1L1.8 8.9 9 8.1z" fill="#ffe14d"/>',
+gold:'<circle cx="12" cy="12" r="9.5" fill="#ffd23c"/><circle cx="12" cy="12" r="6" fill="none" stroke="#b8860b"/><path d="M12 8v8M9.5 10.5h3.5a1.5 1.5 0 0 1 0 3h-3.5" fill="none" stroke="#8a5a00" stroke-width="1.6"/>',
+feuer:'<path d="M12 1.5c.6 4.2 6.5 6.4 6.5 12.5a6.5 6.5 0 0 1-13 0c0-3 1.6-4.6 3-6.4.2 2 1 3 2.2 3.2C11 7.6 10.4 4.6 12 1.5z" fill="#ff7a2e"/><path d="M12 12c.4 2.2 2.8 3 2.8 5.2a2.8 2.8 0 0 1-5.6 0c0-1.6 1.6-2.4 2.8-5.2z" fill="#ffe14d" stroke="none"/>',
+echo:'<path d="M4.5 22V11a7.5 7.5 0 0 1 15 0v11l-3-2.2-2 2.2-2.5-2.2-2.5 2.2-2-2.2z" fill="#bfeaff"/><circle cx="9.2" cy="11" r="1.6" fill="#12080a" stroke="none"/><circle cx="14.8" cy="11" r="1.6" fill="#12080a" stroke="none"/>',
+bank:'<ellipse cx="12" cy="18" rx="8" ry="3.5" fill="#ffd23c"/><ellipse cx="12" cy="12.5" rx="8" ry="3.5" fill="#ffd23c"/><ellipse cx="12" cy="7" rx="8" ry="3.5" fill="#ffe680"/>',
+klon:'<circle cx="8" cy="12" r="6.5" fill="#7ee0a0"/><circle cx="16" cy="12" r="6.5" fill="#5ad1ff" fill-opacity=".85"/>',
+menge:'<circle cx="8" cy="16" r="5" fill="#5ad1ff"/><circle cx="16.5" cy="16" r="5" fill="#ff9a3c"/><circle cx="12" cy="8" r="5" fill="#fff8dc"/>',
+zeit:'<path d="M5.5 2h13v4.5L13.5 12l5 5.5V22h-13v-4.5l5-5.5-5-5.5z" fill="#bfeaff"/><path d="M8 19.5h8L12 15z" fill="#ffd23c" stroke="none"/>',
+gewicht:'<path d="M7 9h10l4 13H3z" fill="#9aa8b0"/><circle cx="12" cy="5.5" r="3" fill="none"/>',
+glanz:'<path d="M12 1.5l9 8.5-9 12.5L3 10z" fill="#9ee7ff"/><path d="M3 10h18M8 10l4-8.5 4 8.5-4 12.5z" fill="none"/>',
+sonne:'<circle cx="12" cy="12" r="5.5" fill="#ffe14d"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4M4.6 4.6l2.8 2.8M16.6 16.6l2.8 2.8M4.6 19.4l2.8-2.8M16.6 7.4l2.8-2.8" fill="none" stroke="#ffe14d" stroke-width="2"/>',
+krone:'<path d="M2.5 19 1.5 6.5l6 5 4.5-8.5 4.5 8.5 6-5-1 12.5z" fill="#ffd23c"/>',
+schild:'<path d="M12 1.5l8.5 3.2v6.3c0 5.2-3.4 9.2-8.5 11.5C6.9 20.2 3.5 16.2 3.5 11V4.7z" fill="#c8b6ff"/><path d="M12 6v9M8 10h8" fill="none" stroke="#12080a" stroke-width="1.8"/>'};
+const TT=[['tf','Totem der Fülle','+12 Kugeln in diesem Schub',S=>S.balls+=12],['ts','Totem des Sturms','+30 % Blitz, +1 Gewitter in diesem Schub',S=>{S.bolt+=.3;S.storm+=1}],['tg','Totem der Glut','Feuerkugeln +3, +20 % Bomben in diesem Schub',S=>{S.fire+=3;S.bomb+=.2}],['tk','Totem des Königs','Alle Wertungen ×2 in diesem Schub',S=>S.mult*=2],['tm','Totem des Magneten','Kugeln driften +20 % zum Rand, +30 % Scharfschuss',S=>{S.luck+=.2;S.snip+=.3}],['tz','Totem der Zeit','Sofort +1 Schub (sofort benutzt)',null],['to','Totem des Goldes','+40 % Gold, Gold mindestens ×4',S=>{S.gold+=.4;S.goldm=Math.max(S.goldm,4)}],['tw','Totem des Zwillings','Spiegelfach +100 %, +30 % Spaltung',S=>{S.twin+=1;S.split+=.3}]].map(([id,n,d,f])=>({id,n,d,f,t:2}));
 const IC={};
-function ico(id,t,s){const k=id+t;if(!IC[k]){let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;const q=()=>(h=(h*1664525+1013904223)>>>0)/4294967296,hu=(h>>>3)%360,c=document.createElement('canvas');c.width=c.height=9;const g=c.getContext('2d'),P=[`hsl(${hu},75%,58%)`,`hsl(${(hu+50)%360},85%,68%)`,'#fff'];g.fillStyle='rgba(0,0,0,.45)';g.fillRect(0,0,9,9);
-for(let y=0;y<9;y++)for(let x=0;x<5;x++){const d=Math.hypot(x-4,y-4);if(q()>.18+d*.13){g.fillStyle=y&&x>1&&q()<.12?P[2]:q()<.65?P[0]:P[1];g.fillRect(x,y,1,1);g.fillRect(8-x,y,1,1)}}
-g.fillStyle=TC[t];g.fillRect(0,0,1,1);g.fillRect(8,0,1,1);g.fillRect(0,8,1,1);g.fillRect(8,8,1,1);IC[k]=c.toDataURL()}
-return`<img class="ico" ${s?`style="width:${s}px;height:${s}px"`:''} src="${IC[k]}" alt="">`}
+function ico(id,t,s){const k=id+t;if(!IC[k]){let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;const q=id[0]==='?',g=gk(id),hu=((GH[g]||270)+(h%5)*9)%360,u='i'+k.replace(/\W/g,'_'),pips=h%3+1;
+IC[k]=`<svg class="ico" viewBox="0 0 32 32" style="width:${s||36}px;height:${s||36}px"><defs><radialGradient id="${u}" cx=".35" cy=".25" r="1"><stop offset="0" stop-color="hsl(${hu},65%,${t>=4?58:50}%)"/><stop offset="1" stop-color="hsl(${hu},70%,17%)"/></radialGradient></defs><rect x="1" y="1" width="30" height="30" rx="7" fill="url(#${u})" stroke="${TC[t]}" stroke-width="2"/><rect x="3" y="3" width="26" height="9" rx="5" fill="#fff" opacity=".13"/>${q?'<text x="16" y="23" text-anchor="middle" font-family="Press Start 2P,monospace" font-size="16" fill="#fff">?</text>':`<g transform="translate(4.5 3) scale(.95)" fill="#fff8dc" stroke="#12080a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${GL[g]}</g>`+Array.from({length:pips},(_,i)=>`<circle cx="${6+i*4.5}" cy="28" r="1.4" fill="${TC[t]}"/>`).join('')}</svg>`}return IC[k]}
+let arm2=0;
+const ptot=()=>Math.ceil(10*(1+.08*run.r)*(1-Math.min(.4,stats().thr)));
+const totShop=()=>{if(!run.toff.length&&!run.tot.length)return'';return`<h3 style="margin-top:14px">Totems (${run.tot.length}/3) · aktive Fähigkeiten, 1× pro Runde</h3><div class="offers">${run.toff.map((id,i)=>{const q=TT.find(x=>x.id===id),p=ptot(),full=run.tot.length>=3;return`<div class="off t2" style="--i:${run.offers.length+i}">${ico(id,2,44)}<b>${q.n}</b><span class="rt t2c">Totem</span><span>${q.d}</span>${full?'<span>Slots voll</span>':`<button class="btn ${run.coins>=p?'':'no'}" data-a="btot" data-k="${id}">${p} Münzen</button>`}</div>`}).join('')}</div>`};
+function totUI(){const e=$('#tot');if(!run||!run.tot.length){e.innerHTML='<span style="color:var(--mu)">Keine Totems. Kaufe sie im Shop.</span>';return}e.innerHTML=run.tot.map(id=>{const q=TT.find(x=>x.id===id),u=run.used[id],a=run.arm.includes(id);return`<button class="tt${u?' used':''}${a?' on':''}" data-t="${id}" title="${q.n}: ${q.d}">${ico(id,2,28)}<span>${q.n.replace('Totem ','')}</span></button>`}).join('')}
+$('#tot').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||st!=='idle'||!run)return;const id=b.dataset.t;if(run.used[id]){sfx('no');return}if(id==='tz'){run.drops++;run.used[id]=1;sfx('epic');toast('ZEITTOTEM: +1 Schub')}else{const i=run.arm.indexOf(id);i<0?run.arm.push(id):run.arm.splice(i,1);sfx('click')}saveRun();side()};
 /* ---------- Upgrades (100) ---------- */
 const IT=[
 ['balls','Mehr Kugeln','+1 Kugel pro Schub',0,3,99,(S,n)=>S.balls+=n],
 ['drops','Extraschub','+1 Schub pro Runde',0,5,8,(S,n)=>S.drops+=n],
 ['core','Schwerer Kern','+1 auf jeden Kugelwert',0,3,99,(S,n)=>S.core+=n],
-['polish','Schliff','Alle Wertungen ×1,2',0,4,99,(S,n)=>S.mult*=1.2**n],
+['polish','Schliff','Alle Wertungen ×1,2',0,4,12,(S,n)=>S.mult*=1.2**n],
 ['edge','Randflammen','Äußere Fächer ×2, sie brennen',0,4,6,(S,n)=>S.edge*=2**n],
-['center','Reaktorkern','Mittleres Fach ×3',0,4,6,(S,n)=>S.center*=3**n],
+['center','Reaktorkern','Mittleres Fach ×2',0,4,4,(S,n)=>S.center*=2**n],
 ['ring','Zwischenfächer','Fächer 1 bis 2 Plätze neben der Mitte ×1,5',0,4,5,(S,n)=>S.mid*=1.5**n],
 ['luck','Magnete','Kugeln driften 6 % stärker zum Rand',0,4,5,(S,n)=>S.luck+=.06*n],
 ['first','Erstschlag','Der erste Schub jeder Runde zählt ×1,5',0,4,4,(S,n)=>S.first*=1.5**n],
@@ -122,7 +150,7 @@ const IT=[
 ['rc','Taschenrechner','Alle Wertungen ×1,1',0,3,10,(S,n)=>S.mult*=1.1**n],
 ['wg','Wechselgeld','+1 Münze am Rundenende',0,3,8,(S,n)=>S.inc+=n],
 ['rp','Randpolster','Äußere Fächer ×1,5',0,4,5,(S,n)=>S.edge*=1.5**n],
-['mf','Mittenfokus','Mittleres Fach ×1,5',0,4,5,(S,n)=>S.center*=1.5**n],
+['mf','Mittenfokus','Mittleres Fach ×1,3',0,4,5,(S,n)=>S.center*=1.3**n],
 ['fs','Frühstart','Erster Schub jeder Runde ×2',0,5,3,(S,n)=>S.first*=2**n],
 ['es','Endspurt','Letzter Schub jeder Runde ×2',0,5,3,(S,n)=>S.last*=2**n],
 ['gb','Glücksbringer','+2 % Chance für Blitz, Bombe, Gold, Echo, Glückstreffer',0,5,5,(S,n)=>{['bolt','bomb','gold','dbl','crit'].forEach(k=>S[k]+=.02*n)}],
@@ -172,37 +200,57 @@ const IT=[
 ['vk','Vulkankern','+6 Kern, Wertungen ×1,3',2,15,3,(S,n)=>{S.core+=6*n;S.mult*=1.3**n}],
 ['kf','Kugelflut','+6 Kugeln, Wertungen ×0,9',2,13,4,(S,n)=>{S.balls+=6*n;S.mult*=.9**n}],
 ['zs','Zeitschleife','+3 Schübe, Wertungen ×0,9',2,14,3,(S,n)=>{S.drops+=3*n;S.mult*=.9**n}],
-['kh','Kristallherz','Mittelfach ×6',2,15,2,(S,n)=>S.center*=6**n],
+['kh','Kristallherz','Mittelfach ×3',2,15,2,(S,n)=>S.center*=3**n],
 ['rf','Randfeuer','Äußere Fächer ×4',2,15,2,(S,n)=>S.edge*=4**n],
 ['kr','Kettenreaktion','+20 % Bombenchance, +20 % Blitzchance',2,14,3,(S,n)=>{S.bomb+=.2*n;S.bolt+=.2*n}],
 ['ga','Gold-Zeitalter','+30 % Gold, Goldkugeln mindestens ×6',2,15,2,(S,n)=>{S.gold+=.3*n;S.goldm=Math.max(S.goldm,6)}],
 ['sr','Schattenreich','+30 % Echo, Echo mindestens ×4',2,15,2,(S,n)=>{S.dbl+=.3*n;S.dblm=Math.max(S.dblm,4)}],
 ['zm','Zinsmeister','+30 % Zinsen, +4 Münzen pro Runde',2,14,2,(S,n)=>{S.save+=.3*n;S.inc+=4*n}],
+['rj','Randjäger','Randfächer +25 % je Rand-Upgrade (Magnete, Scharfschütze, Randflammen ...)',1,9,3,(S,n,it)=>S.edge*=1+.25*n*gc(it,'rand')],
+['mg','Magnetfeld','Kugeln driften +3 % zum Rand je Rand-Upgrade',2,14,2,(S,n,it)=>S.luck+=.03*n*gc(it,'rand')],
+['rz','Resonanz','Mittelfach +30 % je Mitten-Upgrade',1,9,3,(S,n,it)=>S.center*=1+.3*n*gc(it,'mitte')],
+['ba','Blitzableiter','+4 % Blitzchance je Blitz-Upgrade',2,14,3,(S,n,it)=>S.bolt+=.04*n*gc(it,'blitz')],
+['sm2','Sprengmeister','+4 % Bombenchance je Bomben-Upgrade',2,14,3,(S,n,it)=>S.bomb+=.04*n*gc(it,'bombe')],
+['gs','Glücksspieler','+3 % Glückstreffer je Glücks-Upgrade',2,14,3,(S,n,it)=>S.crit+=.03*n*gc(it,'glueck')],
+['gsm','Goldschmied','+4 % Goldchance je Gold-Upgrade',2,14,3,(S,n,it)=>S.gold+=.04*n*gc(it,'gold')],
+['py','Pyromane','Feuerkugeln +0,5 je Feuer-Upgrade',2,14,3,(S,n,it)=>S.fire+=.5*n*gc(it,'feuer')],
+['ek','Echokammer','+4 % Echochance je Echo-Upgrade',2,14,3,(S,n,it)=>S.dbl+=.04*n*gc(it,'echo')],
+['bk','Banker','+1 Münze pro Runde je Bank-Upgrade',2,14,3,(S,n,it)=>S.inc+=n*gc(it,'bank')],
+['ka','Klonarmee','+4 % Spaltung je Klon-Upgrade',2,14,3,(S,n,it)=>S.split+=.04*n*gc(it,'klon')],
+['sz','Schwarmgeist','Wertung +3 % je Mengen-Upgrade (max. +45 %)',2,14,2,(S,n,it)=>S.mult*=1+Math.min(.45,.03*n*gc(it,'menge'))],
+['sp','Spezialist','Wertung +12 % je Upgrade der stärksten Gruppe (Fokus-Build!)',3,24,1,(S,n,it)=>S.mult*=1+.12*Math.max(...Object.keys(GR).map(g=>gc(it,g)))],
+['ar','Allrounder','Wertung +10 % je Gruppe, in der du Upgrades hast (Misch-Build!)',3,24,1,(S,n,it)=>S.mult*=1+.1*Object.keys(GR).filter(g=>gc(it,g)).length],
 ['phoenix','Phönixfeder','Scheiterst du, bekommst du einmal pro Lauf alle Schübe zurück',3,28,2,(S,n)=>S.phx+=n],
-['sing','Singularität','Mittelfach ×25, aber Randfächer ×0,4',3,24,1,(S,n)=>{S.center*=25;S.edge*=.4}],
+['sing','Singularität','Mittelfach ×8, aber Randfächer ×0,5',3,24,1,(S,n)=>{S.center*=8;S.edge*=.5}],
 ['chrono','Zeitriss','+4 Schübe pro Runde',3,26,2,(S,n)=>S.drops+=4*n],
 ['god','Sammlerwahn','Wertung +6 % je gekauftem Upgrade',3,26,2,(S,n)=>S.god+=n],
-['galaxy','Galaxie','Kugelzahl ×3',3,28,1,(S,n)=>S.bmul*=3],
-['void','Die Leere','Alle Wertungen ×2, Rundenziele −15 %',3,24,2,(S,n)=>{S.mult*=2**n;S.tdisc*=.85**n}],
+['galaxy','Galaxie','Kugelzahl ×2',3,28,1,(S,n)=>S.bmul*=2],
+['void','Die Leere','Alle Wertungen ×1,6, Rundenziele −10 %',3,24,2,(S,n)=>{S.mult*=1.6**n;S.tdisc*=.9**n}],
 ['joker','Joker','Jeder Shop bietet mindestens ein episches oder legendäres Upgrade',3,22,1,(S,n)=>S.joker=1],
 ['crown','Königskrone','Verdoppelt die Chancen von Blitz, Bombe, Gold, Spaltung, Echo und Glückstreffer',3,28,1,(S,n)=>S.crown=1],
 ['wb','Weltenbrand','Feuerkugeln +6',3,26,2,(S,n)=>S.fire+=6*n],
-['kw','Kosmische Waage','Alle Wertungen ×3, Ziele −10 %',3,28,1,(S,n)=>{S.mult*=3;S.tdisc*=.9}],
+['kw','Kosmische Waage','Alle Wertungen ×2, Ziele −5 %',3,28,1,(S,n)=>{S.mult*=2;S.tdisc*=.95}],
 ['un','Unendlichkeit','+2 Schübe, +8 Kugeln',3,26,2,(S,n)=>{S.drops+=2*n;S.balls+=8*n}],
 ['ou','Ouroboros','Serienbonus +5 %',3,24,2,(S,n)=>S.combo+=.05*n],
 ['sw','Schicksalswürfel','+30 % Glückstreffer, Treffer mindestens ×8',3,26,1,(S,n)=>{S.crit+=.3;S.critm=Math.max(S.critm,8)}],
 ['sd','Sternenstaub','+30 % Spaltung, Spaltungen +1 Kugel',3,26,2,(S,n)=>{S.split+=.3*n;S.hyd+=n}],
-['ub','Urknall','Alle Wertungen ×10',4,55,1,(S,n)=>S.mult*=10],
-['wt','Weltenbaum','+25 Kugeln pro Schub',4,50,1,(S,n)=>S.balls+=25],
-['ch','Chronos','+8 Schübe pro Runde',4,50,1,(S,n)=>S.drops+=8],
-['gk','Gottkugel','Die Riesenkugel zählt ×30 mehr',4,48,2,(S,n)=>S.giant+=30*n],
-['se','Ewiger Sturm','+4 Gewitter pro Schub',4,55,1,(S,n)=>S.storm+=4],
-['qf','Quantenfeld','Spiegelfach +200 %, Mittelfach ×5',4,52,1,(S,n)=>{S.twin+=2;S.center*=5}],
-['gh','Geheimes Konto','+50 Münzen pro Runde',5,22,1,(S,n)=>S.inc+=50],
-['gt','Glitch','Wertungen ×7, Rand ×3, Mitte ×3',5,30,1,(S,n)=>{S.mult*=7;S.edge*=3;S.center*=3}],
-['dv','Entwicklerkugel','+50 Kugeln, Wertungen ×2',5,35,1,(S,n)=>{S.balls+=50;S.mult*=2}],
-['sk','Schatzkarte','+25 Münzen pro Runde, Shop −30 %',5,20,1,(S,n)=>{S.inc+=25;S.thr+=.3}]
-].map(([id,n,d,t,c,max,f])=>({id,n,d,t,c,max,f}));
+['so','Sonnengott','Alle Wertungen ×4, aber −2 Schübe pro Runde',6,80,1,(S,n)=>{S.mult*=4;S.drops-=2}],
+['pa','Pantheon','Wertung +20 % je Gruppe mit Upgrades, aber 30 % weniger Kugeln',6,85,1,(S,n,it)=>{S.mult*=1+.2*Object.keys(GR).filter(g=>gc(it,g)).length;S.bmul*=.7}],
+['zh','Zeitenherrscher','+6 Schübe pro Runde, aber alle Wertungen ×0,7',6,80,1,(S,n)=>{S.drops+=6;S.mult*=.7}],
+['sn','Sternenregen','Kugelzahl ×2,5, aber alle Wertungen ×0,6',6,85,1,(S,n)=>{S.bmul*=2.5;S.mult*=.6}],
+['sw2','Schicksalsrad','+40 % Glückstreffer, Treffer ×15, aber Wertungen ×0,8',6,90,1,(S,n)=>{S.crit+=.4;S.critm=Math.max(S.critm,15);S.mult*=.8}],
+['gq','Gottes Kern','+25 auf jeden Kugelwert, aber −1 Schub pro Runde',6,90,1,(S,n)=>{S.core+=25;S.drops-=1}],
+['ub','Urknall','Alle Wertungen ×5',4,55,1,(S,n)=>S.mult*=5],
+['wt','Weltenbaum','+18 Kugeln pro Schub',4,50,1,(S,n)=>S.balls+=18],
+['ch','Chronos','+5 Schübe pro Runde',4,50,1,(S,n)=>S.drops+=5],
+['gk','Gottkugel','Die Riesenkugel zählt ×20 mehr',4,48,2,(S,n)=>S.giant+=20*n],
+['se','Ewiger Sturm','+3 Gewitter pro Schub',4,55,1,(S,n)=>S.storm+=3],
+['qf','Quantenfeld','Spiegelfach +150 %, Mittelfach ×3',4,52,1,(S,n)=>{S.twin+=1.5;S.center*=3}],
+['gh','Geheimes Konto','+25 Münzen pro Runde',5,22,1,(S,n)=>S.inc+=25],
+['gt','Glitch','Wertungen ×3, Rand ×2, Mitte ×2',5,30,1,(S,n)=>{S.mult*=3;S.edge*=2;S.center*=2}],
+['dv','Entwicklerkugel','+25 Kugeln, Wertungen ×1,5',5,35,1,(S,n)=>{S.balls+=25;S.mult*=1.5}],
+['sk','Schatzkarte','+15 Münzen pro Runde, Shop −30 %',5,20,1,(S,n)=>{S.inc+=15;S.thr+=.3}]
+].map(([id,n,d,t,c,max,f])=>({id,n,d:d+(t>=6?' Rundenziele +25 %.':t>=4?' Rundenziele +12 %.':''),t,c,max,f}));
 const MU=[
 {id:'balls',n:'Volle Taschen',d:'+1 Kugel pro Schub',max:10,c:l=>4+l*3},
 {id:'coins',n:'Startkapital',d:'+1 Münze zu Beginn',max:10,c:l=>3+l*2},
@@ -222,26 +270,26 @@ const MU=[
 let M=Object.assign({sp:0,best:0,bestE:0,runs:0,u:{},seen:{}},ld(KM));M.o=Object.assign({snd:1,vol:.6,shake:1,crt:1},M.o);
 let run=ld(KR),st=run?run.st:'menu',arm=0,balls=[],tx=[],P=[],bolts=[],sf={},pf={},clk=0,lt=0,spd=1,auto=0,tIdle=0,disp=0,shk=0,fl=0;
 document.body.classList.toggle('nocrt',!M.o.crt);
-if(st==='drop'||st==='res')st='idle';if(run)run=Object.assign({dc:0,lc:0,gc:0,sv:0,px:0,gem:7},run);
+if(st==='drop'||st==='res')st='idle';if(run){run=Object.assign({dc:0,lc:0,gc:0,sv:0,px:0,gem:7,tot:[],used:{},arm:[],act:[],toff:[]},run);run.act=[]}
 const saveM=()=>sv(KM,M),saveRun=()=>{if(run){run.st=st;sv(KR,run)}};
 const B=()=>({balls:1,drops:5,rows:0,core:0,mult:1,edge:1,center:1,mid:1,luck:0,dbl:0,dblm:2,crit:0,critm:5,save:0,bolt:0,bomb:0,br:1,fire:0,gold:0,goldm:3,split:0,hyd:1,twin:0,snip:0,safe:0,giant:0,gem:0,tdisc:1,thr:0,storm:0,first:1,last:1,inc:0,combo:0,grow:0,rk:0,bmul:1,sm:0,phx:0,joker:0,crown:0,god:0});
-function stats(){const S=B(),it=run?run.it:{},u=k=>M.u[k]||0;let dist=0,tot=0;IT.forEach(x=>{const n=it[x.id]||0;if(n){dist++;tot+=n;x.f(S,n)}});
-S.balls+=u('balls');S.drops+=u('drops');S.mult*=1+.1*u('mult');S.rows=Math.min(14,S.rows+8);S.core+=S.rk*S.rows*.5+u('core');S.inc+=u('inc');S.crit+=.01*u('crit');S.thr+=.03*u('disc');S.tdisc*=1-.02*u('tgt');
+function stats(){const S=B(),it=run?run.it:{},u=k=>M.u[k]||0;let dist=0,tot=0,hi=0;IT.forEach(x=>{const n=it[x.id]||0;if(n){dist++;tot+=n;hi+=x.t>=6?2*n:x.t>=4?n:0;x.f(S,n,it)}});
+S.balls+=u('balls');S.drops+=u('drops');S.mult*=1+.1*u('mult');S.rows=Math.min(14,S.rows+8);S.core+=S.rk*S.rows*.5+u('core');S.inc+=u('inc');S.crit+=.01*u('crit');S.thr+=.03*u('disc');S.tdisc*=1-.02*u('tgt');if(run)[...(run.act||[]),...(run.arm||[])].forEach(id=>{const q=TT.find(x=>x.id===id);q&&q.f&&q.f(S)});
 if(S.crown)['bolt','bomb','gold','split','dbl','crit'].forEach(k=>S[k]*=2);
 const cap={bolt:.95,bomb:.6,gold:.7,split:.7,dbl:.9,crit:.9,luck:.3,snip:.8};for(const k in cap)S[k]=Math.min(cap[k],S[k]);
-S.balls=Math.min(150,Math.round(S.balls*S.bmul));S.mult*=(1+S.grow*(run?run.r:0))*(1+.05*S.sm*dist)*(1+.06*S.god*tot);S.tdisc=Math.max(.3,S.tdisc);S.ed=S.edge>1;S.ce=S.center>1;S.mg=Math.round(S.luck/.06);return S}
+S.drops=Math.max(2,S.drops);S.balls=Math.min(150,Math.round(S.balls*S.bmul));S.mult*=(1+S.grow*(run?run.r:0))*(1+.05*S.sm*dist)*(1+.06*S.god*tot);S.tdisc=Math.max(.3,S.tdisc)*1.12**hi;S.ed=S.edge>1;S.ce=S.center>1;S.mg=Math.round(S.luck/.06);return S}
 function slotV(s,S){const R=S.rows,d=Math.abs(s-R/2),ed=s===0||s===R;let v=.5+d*d*.5;if(ed)v*=S.edge;if(d<1)v*=S.center;else if(d<3&&!ed)v*=S.mid;if(S.gem&&run&&s===run.gem%(R+1))v*=1+2*S.gem;return v}
 const val=(s,S)=>(slotV(s,S)+S.core)*S.mult*(1+.05*S.rows*S.fire);
-const target=r=>Math.max(1,Math.round(5*1.42**(r-1)*(1+Math.max(0,r-12)*.1)*stats().tdisc));
+const target=r=>Math.max(1,Math.round(5*1.45**(r-1)*(1+Math.max(0,r-8)*.1)*1.08**Math.max(0,r-12)*stats().tdisc));
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;$('#toasts').append(e);setTimeout(()=>e.remove(),2600)}
 const ov=(h,c)=>{$('#box').className='px '+(c||'');$('#box').innerHTML=h;$('#ov').hidden=false},cl=()=>{$('#ov').hidden=true};
-function newRun(e){run={e,r:1,score:0,drops:0,coins:3+(M.u.coins||0),it:{},rr:0,free:0,offers:[],won:0,cleared:0,dc:0,lc:0,gc:0,sv:0,px:0,gem:rnd()*999|0};
+function newRun(e){run={e,r:1,score:0,drops:0,coins:3+(M.u.coins||0),it:{},rr:0,free:0,offers:[],won:0,cleared:0,dc:0,lc:0,gc:0,sv:0,px:0,gem:rnd()*999|0,tot:[],used:{},arm:[],act:[],toff:[]};
 const pl=IT.filter(y=>y.t===0);for(let i=0;i<(M.u.start||0);i++){const x=pl[rnd()*pl.length|0];run.it[x.id]=(run.it[x.id]||0)+1;M.seen[x.id]=1}
 run.drops=stats().drops;disp=0;balls=[];cl();setIdle()}
-function setIdle(){st='idle';tIdle=clk;saveRun();side()}
+function setIdle(){st='idle';tIdle=clk;if(run)run.act=[];saveRun();side()}
 function walk(S,k,j,p,lk){lk=lk==null?S.luck:lk;for(;j<S.rows;j++){const d=k-j/2;p[j]=d;if(rnd()<(d>0?.5+lk:d<0?.5-lk:.5))k++}p[S.rows]=k-S.rows/2;return k}
 const mk=(S,p,k,t0,sp,sn,gi,sm)=>({p,s:k,t0,sp,sn,gi,sm,crit:rnd()<S.crit,dbl:rnd()<S.dbl,gold:rnd()<S.gold,bomb:rnd()<S.bomb});
-function drop(){if(st!=='idle'||!run)return;const S=stats();st='drop';sfx('drop');run.drops--;run.dc++;run.lc=0;const n=S.balls,gap=Math.min(.07,1.4/n),sm=(run.dc===1?S.first:1)*(run.drops===0?S.last:1);
+function drop(){if(st!=='idle'||!run)return;run.act=run.arm;run.arm=[];run.act.forEach(i=>run.used[i]=1);const S=stats();st='drop';sfx('drop');side();run.drops--;run.dc++;run.lc=0;const n=S.balls,gap=Math.min(.07,1.4/n),sm=(run.dc===1?S.first:1)*(run.drops===0?S.last:1);
 for(let i=0;i<n;i++){const sn=rnd()<S.snip,p=[],k=walk(S,0,0,p,sn?1:null),t0=clk+i*gap,gi=i===0&&S.giant>0?S.giant:0;let sp=null;
 if(rnd()<S.split){sp=1+(rnd()*(S.rows-2)|0);for(let q=0;q<S.hyd;q++){const p2=p.slice(0,sp),k2=walk(S,p[sp]+sp/2,sp,p2);balls.push(mk(S,p2,k2,t0,sp,0,0,sm))}}balls.push(mk(S,p,k,t0,sp,sn,gi,sm))}}
 const G=S=>{const R=S.rows,dx=(LW-16)/(R+1),dy=(LH-82)/(R+1);return{R,dx,dy,hy:22+R*dy}};
@@ -255,18 +303,18 @@ function clear(){const S=stats(),r=run.r;run.cleared=r;const gain=3+r+run.drops+
 if(!run.e&&r===12&&!run.won){run.won=1;st='win';saveRun();ov(`<h2>GESCHAFFT!<br>Alle 12 Runden!</h2><p>Der Lauf zählt als Sieg (+10 Bonus-Funken). Im Endlos-Modus steigen die Ziele immer weiter.</p><div class="row2"><button class="btn" data-a="endless">Endlos weiter</button><button class="btn alt" data-a="finish">Lauf beenden</button></div>`);return}setTimeout(shop,900)}
 function pick(){const r=run.r,lk=1+.08*(M.u.rar||0),w=[Math.max(12,56-3*r),(26+r)*lk,(12+1.5*r)*lk,(3+.6*r)*lk,r>=5?(.4+.15*r)*lk:0],o=[],ok=x=>x.t<5&&(run.it[x.id]||0)<x.max&&!o.some(q=>q.id===x.id),S=stats();
 const roll=m=>{let t=0,x=rnd()*w.reduce((a,b)=>a+b,0);while(t<4&&x>=w[t]){x-=w[t];t++}t=Math.max(t,m);let pl=IT.filter(y=>y.t===t&&ok(y));if(!pl.length)pl=IT.filter(ok);return pl.length?pl[rnd()*pl.length|0]:null};
-for(let i=0;i<3+(M.u.slots||0);i++){let x=null;if(r>=3&&rnd()<.03+.01*(M.u.snf||0)){const pl=IT.filter(y=>y.t===5&&(run.it[y.id]||0)<y.max&&!o.some(q=>q.id===y.id));x=pl.length?pl[rnd()*pl.length|0]:null}
+for(let i=0;i<3+(M.u.slots||0);i++){let x=null;if(r>=8&&rnd()<.02+.005*(M.u.rar||0)){const pl=IT.filter(y=>y.t===6&&(run.it[y.id]||0)<y.max&&!o.some(q=>q.id===y.id));x=pl.length?pl[rnd()*pl.length|0]:null}if(!x&&r>=3&&rnd()<.03+.01*(M.u.snf||0)){const pl=IT.filter(y=>y.t===5&&(run.it[y.id]||0)<y.max&&!o.some(q=>q.id===y.id));x=pl.length?pl[rnd()*pl.length|0]:null}
 if(!x)x=roll(i===0&&S.joker?2:0);if(x){o.push({id:x.id,b:0});M.seen[x.id]=1}}saveM();return o}
 const price=id=>{const x=IT.find(y=>y.id===id),S=stats();return Math.max(1,Math.ceil(x.c*(1+.45*(run.it[id]||0))*(1+.06*run.r)*(1-Math.min(.4,S.thr))))};
-function shop(){st='shop';run.rr=0;run.free=M.u.free||0;run.offers=pick();saveRun();side();sfx('shop');showShop(1);if(run.offers.some(o=>IT.find(y=>y.id===o.id).t===5)){toast('GEHEIMES UPGRADE GEFUNDEN!');setTimeout(()=>sfx('epic'),500)}}
-function showShop(fresh){const rc=run.free>0?0:2+run.rr;ov(`<h2 class="shT">SHOP</h2><p style="text-align:center">Runde ${run.cleared} geschafft · Münzen: <b style="color:var(--gd)">${run.coins}</b></p><div class="offers">${run.offers.map((o,i)=>{const x=IT.find(y=>y.id===o.id),p=price(o.id);return`<div class="off t${x.t} ${o.b?'sold':''}" style="--i:${i}">${ico(x.id,x.t,44)}<b>${x.n}</b><span class="rt t${x.t}c">${TN[x.t]}</span><span>${x.d}</span><span class="mu">Besitzt: ${run.it[o.id]||0} / ${x.max}</span>${o.b?'<span>Gekauft</span>':`<button class="btn ${run.coins>=p?'':'no'}" data-a="buy" data-k="${i}">${p} Münzen</button>`}</div>`}).join('')}</div><div class="row2"><button class="btn alt ${run.coins>=rc?'':'no'}" data-a="rr">Neu mischen (${rc?rc:'gratis, '+run.free+' übrig'})</button><button class="btn" data-a="next">Runde ${run.r+1} ▶ Ziel ${f(target(run.r+1))}</button></div>`,'shopbox'+(fresh?' in':''))}
+function shop(){st='shop';run.rr=0;run.free=M.u.free||0;run.offers=pick();run.toff=TT.filter(x=>!run.tot.includes(x.id)).sort(()=>rnd()-.5).slice(0,2).map(x=>x.id);saveRun();side();sfx('shop');showShop(1);if(run.offers.some(o=>IT.find(y=>y.id===o.id).t===5)){toast('GEHEIMES UPGRADE GEFUNDEN!');setTimeout(()=>sfx('epic'),500)}}
+function showShop(fresh){const rc=run.free>0?0:2+run.rr;ov(`<h2 class="shT">SHOP</h2><p style="text-align:center">Runde ${run.cleared} geschafft · Münzen: <b style="color:var(--gd)">${run.coins}</b></p><div class="offers">${run.offers.map((o,i)=>{const x=IT.find(y=>y.id===o.id),p=price(o.id);return`<div class="off t${x.t} ${o.b?'sold':''}" style="--i:${i}">${ico(x.id,x.t,44)}<b>${x.n}</b><span class="rt t${x.t}c">${TN[x.t]}</span><span>${x.d}</span><span class="mu">Besitzt: ${run.it[o.id]||0} / ${x.max}</span>${o.b?'<span>Gekauft</span>':`<button class="btn ${run.coins>=p?'':'no'}" data-a="buy" data-k="${i}">${p} Münzen</button>`}</div>`}).join('')}</div>${totShop()}<div class="row2"><button class="btn alt ${run.coins>=rc?'':'no'}" data-a="rr">Neu mischen (${rc?rc:'gratis, '+run.free+' übrig'})</button><button class="btn" data-a="next">Runde ${run.r+1} ▶ Ziel ${f(target(run.r+1))}</button><button class="btn alt" data-a="finish">Lauf beenden ◆</button></div>`,'shopbox'+(fresh?' in':''))}
 function endRun(){const c=run.cleared,e=run.e,sp=Math.round((c+1+(run.won?10:0)+Math.max(0,c-12))*(1+.1*(M.u.sparks||0))),k=e?'bestE':'best';M.sp+=sp;M.runs++;M[k]=Math.max(M[k]||0,c);saveM();run=null;sv(KR,null);st='menu';balls=[];sfx('lose');side();hud();ov(`<h2>GAME OVER</h2><p>Du hast ${c} ${c===1?'Runde':'Runden'} geschafft${e?' (Endlos)':''}.</p><p>Belohnung: <b style="color:var(--sky)">◆ ${sp} Funken</b> für dauerhafte Talente.</p><div class="row2"><button class="btn" data-a="tal">Zu den Talenten</button><button class="btn alt" data-a="menu">Menü</button></div>`)}
 const L=w=>[...w].map((c,i)=>`<span style="--i:${i}">${c}</span>`).join('');
 const bt=(a,t,i,c,k)=>`<button class="btn ${c||''}" style="--i:${i}" data-a="${a}"${k?` data-k="${k}"`:''}>${t}</button>`;
-function menu(){const l=[];if(run)l.push(bt('resume',`▶ Fortsetzen (Runde ${run.r})`,0));l.push(bt('new',(run?'':'▶ ')+'Neues Spiel',1,run?'alt':''),bt('tal',`Talente ◆ ${M.sp}`,2,'alt'),bt('idx','Index',3,'alt'),bt('optm','Optionen',4,'alt'));
+function menu(){const l=[];if(run)l.push(bt('resume',`▶ Fortsetzen (Runde ${run.r})`,0));l.push(bt('new',(run?'':'▶ ')+'Neues Spiel',1,run?'alt':''),bt('tal',`Talente ◆ ${M.sp}`,2,'alt'),bt('idx','Index',3,'alt'),bt('optm','Optionen',4,'alt'));if(run)l.push(bt('fin',arm2?'Sicher? Nochmal klicken':'Lauf beenden (Funken kassieren)',5));
 ov(`<div class="logo lg">${L('NEON')}<br>${L('KASKADE')}</div><p class="tag">Kugeln fallen lassen. Ziel knacken. Stärker werden.</p><div class="stack fy">${l.join('')}</div><p style="text-align:center">Rekord: Runde ${M.best} · Endlos: Runde ${M.bestE} · Läufe: ${M.runs}</p>`)}
 function newm(){ov(`<h2>Neues Spiel</h2>${run?'<p>Achtung: Dein laufendes Spiel wird ersetzt.</p>':''}<div class="stack fy">${bt('newN','12 Runden',0)}${bt('newE','Endlos ∞',1,'alt')}${bt('menu','Zurück',2,'alt')}</div>`)}
-function idx(){const sn=Object.keys(M.seen).length;ov(`<h2>Index</h2><p>Entdeckt: ${sn} / ${IT.length} · Übersicht aller Upgrades mit maximaler Kaufanzahl pro Lauf.</p><button class="btn alt" data-a="menu">◀ Zurück</button>${TN.map((tn,t)=>{const li=IT.filter(x=>x.t===t);return`<h3 class="t${t}c" style="margin-top:18px">${tn} (${li.length})</h3><div class="ix">${li.map(x=>t===5&&!M.seen[x.id]?`<div class="ixc q">${ico('q'+x.id,5,40)}<b>???</b><span>Geheimes Upgrade. Taucht selten im Shop auf (ab Runde 3).</span><em>Max. ${x.max}× kaufbar</em></div>`:`<div class="ixc" style="border-color:${TC[t]}">${ico(x.id,t,40)}<b>${x.n}</b><span>${x.d}</span><em>Max. ${x.max}× kaufbar</em><small>Basispreis ${x.c} Münzen</small></div>`).join('')}</div>`}).join('')}`)}
+function idx(){const sn=Object.keys(M.seen).length;ov(`<h2>Index</h2><p>Entdeckt: ${sn} / ${IT.length} · Übersicht aller Upgrades mit maximaler Kaufanzahl pro Lauf. Synergie-Upgrades wachsen mit Upgrades ihrer Gruppe. Mythische und geheime Upgrades erhöhen alle Rundenziele um 12 % pro Stück, göttliche um 25 %.</p><button class="btn alt" data-a="menu">◀ Zurück</button>${TN.map((tn,t)=>{const li=IT.filter(x=>x.t===t);return`<h3 class="t${t}c" style="margin-top:18px">${tn} (${li.length})</h3><div class="ix">${li.map(x=>t>=5&&!M.seen[x.id]?`<div class="ixc q">${ico('?'+x.id,5,40)}<b>???</b><span>${t===6?'Göttliches Upgrade. Extrem selten, ab Runde 8.':'Geheimes Upgrade. Taucht selten im Shop auf (ab Runde 3).'}</span><em>Max. ${x.max}× kaufbar</em></div>`:`<div class="ixc" style="border-color:${TC[t]}">${ico(x.id,t,40)}<b>${x.n}</b><span>${x.d}</span><em>Max. ${x.max}× kaufbar</em><small>Basispreis ${x.c} · Gruppe: ${gk(x.id)}</small></div>`).join('')}</div>`}).join('')}`)}
 function tal(){ov(`<h2>Talente (◆ ${M.sp} Funken)</h2><p>Dauerhafte Verbesserungen für alle Läufe.</p><button class="btn alt" data-a="menu">◀ Zurück</button><div class="tal" style="margin-top:12px">${MU.map(m=>{const l=M.u[m.id]||0,mx=l>=m.max,c=mx?0:m.c(l);return`<div class="tc">${ico('m'+m.id,1,36)}<b>${m.n}</b><span>${m.d}</span><span class="pp">${m.max<=6?'■'.repeat(l)+'□'.repeat(m.max-l):l+' / '+m.max}</span>${mx?'<span>Maximal</span>':`<button class="btn ${M.sp>=c?'':'no'}" data-a="mu" data-k="${m.id}">◆ ${c}</button>`}</div>`}).join('')}</div>`)}
 function optm(){const o=M.o;ov(`<h2>Optionen</h2><div class="stack">${bt('opt','Sound: '+(o.snd?'AN':'AUS'),0,'','snd')}${bt('opt','Lautstärke: '+Math.round(o.vol*100)+' %',1,'alt','vol')}${bt('opt','Wackeln: '+(o.shake?'AN':'AUS'),2,'alt','shake')}${bt('opt','Scanlines: '+(o.crt?'AN':'AUS'),3,'alt','crt')}${bt('menu','◀ Zurück',4)}</div><button class="lnk" data-a="wipe">${arm?'Wirklich alles löschen?':'Spielstand löschen'}</button>`)}
 $('#box').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.classList.contains('no')){sfx('no');return}sfx('click');const a=b.dataset.a,k=b.dataset.k;
@@ -275,13 +323,13 @@ else if(a==='resume'){if(st==='win'){run.e=1;shop()}else st==='shop'?showShop():
 else if(a==='tal')tal();else if(a==='idx')idx();else if(a==='optm')optm();
 else if(a==='opt'){if(k==='vol'){const v=[.2,.4,.6,.8,1];M.o.vol=v[(v.findIndex(x=>Math.abs(x-M.o.vol)<.05)+1)%5]}else M.o[k]^=1;document.body.classList.toggle('nocrt',!M.o.crt);saveM();optm();sfx('click')}
 else if(a==='mu'){const m=MU.find(x=>x.id===k),l=M.u[k]||0;if(M.sp>=m.c(l)){M.sp-=m.c(l);M.u[k]=l+1;saveM();sfx('buy');tal();hud()}}
-else if(a==='buy'){const o=run.offers[+k],p=price(o.id);if(run.coins>=p&&!o.b){run.coins-=p;run.it[o.id]=(run.it[o.id]||0)+1;o.b=1;const x=IT.find(y=>y.id===o.id);sfx('buy');if(x.t>=2){fl=.6;shk=6;sfx('epic');toast(['EPISCH: ','LEGENDÄR: ','MYTHISCH: ','GEHEIM: '][x.t-2]+x.n)}saveRun();side();showShop()}}
+else if(a==='buy'){const o=run.offers[+k],p=price(o.id);if(run.coins>=p&&!o.b){run.coins-=p;run.it[o.id]=(run.it[o.id]||0)+1;o.b=1;const x=IT.find(y=>y.id===o.id);sfx('buy');if(x.t>=2){fl=.6;shk=6;sfx('epic');toast(['EPISCH: ','LEGENDÄR: ','MYTHISCH: ','GEHEIM: ','GÖTTLICH: '][x.t-2]+x.n)}saveRun();side();showShop()}}
 else if(a==='rr'){const rc=run.free>0?0:2+run.rr;if(run.coins>=rc){run.coins-=rc;run.free>0?run.free--:run.rr++;run.offers=pick();saveRun();showShop(1)}}
-else if(a==='next'){run.r++;run.score=0;run.dc=0;run.gc=0;run.sv=0;run.gem=rnd()*999|0;disp=0;run.drops=stats().drops;cl();setIdle()}
-else if(a==='endless'){run.e=1;shop()}else if(a==='finish')endRun();else if(a==='menu')menu();
+else if(a==='next'){run.r++;run.score=0;run.dc=0;run.gc=0;run.sv=0;run.used={};run.arm=[];run.gem=rnd()*999|0;disp=0;run.drops=stats().drops;cl();setIdle()}
+else if(a==='btot'){const p=ptot();if(run.coins>=p&&run.tot.length<3&&!run.tot.includes(k)){run.coins-=p;run.tot.push(k);run.toff=run.toff.filter(x=>x!==k);sfx('epic');saveRun();side();showShop()}}else if(a==='fin'){if(arm2){arm2=0;endRun()}else{arm2=1;menu();setTimeout(()=>{arm2=0},4000)}}else if(a==='endless'){run.e=1;shop()}else if(a==='finish')endRun();else if(a==='menu')menu();
 else if(a==='wipe'){if(arm){M={sp:0,best:0,bestE:0,runs:0,u:{},seen:{},o:M.o};run=null;sv(KM,null);sv(KR,null);st='menu';arm=0;side();hud();menu()}else{arm=1;optm();setTimeout(()=>{arm=0},4000)}}};
 function side(){const S=stats(),it=run?run.it:{},r=(l,v)=>`<div class="st"><span>${l}</span><span>${v}</span></div>`;
-$('#side').innerHTML=`<h3>WERKSTATT</h3>${r('Kugeln pro Schub',S.balls)}${r('Schübe pro Runde',S.drops)}${r('Pinreihen',S.rows)}${r('Wertungsfaktor','×'+f(S.mult*(1+.05*S.rows*S.fire)))}${r('Aufschlag je Kugel','+'+f(S.core))}${r('Randfächer','×'+f(S.edge))}${r('Mittelfach','×'+f(S.center))}<div class="g"><h3>INVENTAR</h3><div class="inv">${IT.filter(x=>it[x.id]).map(x=>`<div class="slot" style="border-color:${TC[x.t]}" title="${x.n}: ${x.d}">${ico(x.id,x.t,32)}<i>${it[x.id]}</i></div>`).join('')||'<p>Leer. Nach der ersten Runde öffnet sich der Shop.</p>'}</div></div>`}
+$('#side').innerHTML=`<h3>WERKSTATT</h3>${r('Kugeln pro Schub',S.balls)}${r('Schübe pro Runde',S.drops)}${r('Pinreihen',S.rows)}${r('Wertungsfaktor','×'+f(S.mult*(1+.05*S.rows*S.fire)))}${r('Aufschlag je Kugel','+'+f(S.core))}${r('Randfächer','×'+f(S.edge))}${r('Mittelfach','×'+f(S.center))}<div class="g"><h3>INVENTAR</h3><div class="inv">${IT.filter(x=>it[x.id]).map(x=>`<div class="slot" style="border-color:${TC[x.t]}" title="${x.n}: ${x.d}">${ico(x.id,x.t,32)}<i>${it[x.id]}</i></div>`).join('')||'<p>Leer. Nach der ersten Runde öffnet sich der Shop.</p>'}</div></div>`;totUI()}
 function hud(){$('#sp').textContent='◆ '+M.sp;if(!run){['hr','hd','hc'].forEach(i=>$('#'+i).textContent='-');$('#hs').textContent='0';$('#ht').textContent='';$('#hb').style.width='0';return}
 const T=target(run.r);disp+=(run.score-disp)*.2;if(Math.abs(run.score-disp)<.05)disp=run.score;$('#hr').textContent=run.r+(run.e?'∞':'');$('#hd').textContent=run.drops;$('#hc').textContent=run.coins;$('#hs').textContent=f(Math.floor(disp));$('#ht').textContent='Ziel '+f(T);$('#hb').style.width=Math.min(100,disp/T*100)+'%'}
 const cv=$('#cv'),cx=cv.getContext('2d'),LW=360,LH=400;cx.imageSmoothingEnabled=false;
